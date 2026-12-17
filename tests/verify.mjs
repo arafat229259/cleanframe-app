@@ -16,6 +16,7 @@ import {
   generateOfflineSeoBundle,
   stripAiTerms,
 } from '../js/seo.js';
+import { BUILTIN_TEMPLATES } from '../js/templates.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -48,6 +49,8 @@ test('Shipping PWA footprint is lightweight (< 300 KB)', () => {
     'manifest.json',
     'sw.js',
     'assets/liveschoolbd-footer.png',
+    'assets/bugmohol-footer.png',
+    'assets/bugmohol-badge.png',
     'icons/icon.svg',
     'icons/icon-192.png',
     'icons/icon-512.png',
@@ -174,5 +177,23 @@ test('Metadata inspector catches AI tags in PNG & JPEG and clean builder wipes t
     assert.equal(cleanIns.exif.Model, profile.model);
     assert.equal(cleanIns.exif.PixelXDimension, 1440);
     assert.equal(cleanIns.exif.PixelYDimension, 1800);
+  }
+});
+
+test('Builtin templates include bugmohol and always export at 100% quality', () => {
+  const bugmohol = BUILTIN_TEMPLATES.find((t) => t.name === 'bugmohol');
+  assert.ok(bugmohol, 'Expected bugmohol template in BUILTIN_TEMPLATES');
+  assert.equal(bugmohol.id, 'tpl-bugmohol');
+  assert.equal(bugmohol.ratioKey, '4:5');
+  assert.equal(bugmohol.width, 1440);
+  assert.equal(bugmohol.height, 1800);
+  assert.equal(bugmohol.footerMode, 'bugmohol');
+  assert.equal(bugmohol.footerSrc, 'assets/bugmohol-footer.png');
+  assert.equal(bugmohol.overlayBadgeSrc, 'assets/bugmohol-badge.png');
+  assert.ok(fs.existsSync(path.join(ROOT, bugmohol.footerSrc)));
+  assert.ok(fs.existsSync(path.join(ROOT, bugmohol.overlayBadgeSrc)));
+
+  for (const tpl of BUILTIN_TEMPLATES) {
+    assert.equal(tpl.quality, 1.0, `${tpl.name} quality must be 1.0 (100%)`);
   }
 });

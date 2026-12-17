@@ -9,7 +9,7 @@ import {
   inspectImageMetadata,
 } from './metadata.js';
 import {
-  drawFooterStrip,
+  drawFrameOverlays,
   getFooterHeightPx,
   renderBaseFrame,
   renderExportJpegBytes,
@@ -56,7 +56,11 @@ const state = {
   footerSrc: 'assets/liveschoolbd-footer.png',
   footerBg: '#000407',
   footerHeightPct: 3.3,
-  quality: 0.98,
+  overlayBadgeSrc: '',
+  overlayBadgeWidthPct: 8.2,
+  overlayBadgeRightPct: 5.85,
+  overlayBadgeTopPct: 5.0,
+  quality: 1.0,
   color: { ...DEFAULT_COLOR_ADJUSTMENTS },
   phoneProfileId: 'iphone16pro',
   customPhone: {
@@ -150,6 +154,10 @@ function buildLayoutObject(photo) {
     footerImage: state.footerSrc ? footerImageCache.get(state.footerSrc) || null : null,
     footerBg: state.footerBg,
     footerHeightPct: state.footerHeightPct,
+    overlayBadgeImage: state.overlayBadgeSrc ? footerImageCache.get(state.overlayBadgeSrc) || null : null,
+    overlayBadgeWidthPct: state.overlayBadgeWidthPct,
+    overlayBadgeRightPct: state.overlayBadgeRightPct,
+    overlayBadgeTopPct: state.overlayBadgeTopPct,
     zoom: photo ? photo.zoom : 1,
     panX: photo ? photo.panX : 0,
     panY: photo ? photo.panY : 0,
@@ -226,9 +234,9 @@ function syncColorControls() {
     if (input) input.value = val;
     if (out) out.textContent = val > 0 ? `+${val}` : `${val}`;
   }
-  const qPct = Math.round(state.quality * 100);
+  const qPct = 100;
   el.qualitySlider.value = qPct;
-  el.qualityVal.textContent = `${qPct}%`;
+  el.qualityVal.textContent = `${qPct}% (Locked)`;
   updateSummaryHud();
 }
 
@@ -294,7 +302,12 @@ function renderTemplateList() {
     const phoneName = PHONE_PROFILES[tpl.phoneProfileId]?.label || 'Custom Phone';
     const metaEl = document.createElement('div');
     metaEl.className = 'tpl-meta mono';
-    const footerTag = tpl.footerMode && tpl.footerMode !== 'none' ? ' · footer' : '';
+    const footerTag =
+      tpl.footerMode && tpl.footerMode !== 'none'
+        ? tpl.overlayBadgeSrc
+          ? ' · footer+badge'
+          : ' · footer'
+        : '';
     metaEl.textContent = `${tpl.width}×${tpl.height} · ${tpl.fitMode}${footerTag} · ${phoneName}`;
 
     info.append(nameEl, metaEl);
@@ -354,7 +367,11 @@ function applyTemplate(templateId) {
   state.footerSrc = tpl.footerSrc || '';
   state.footerBg = tpl.footerBg || '#000407';
   state.footerHeightPct = tpl.footerHeightPct ?? 3.3;
-  state.quality = tpl.quality ?? 0.98;
+  state.overlayBadgeSrc = tpl.overlayBadgeSrc || '';
+  state.overlayBadgeWidthPct = tpl.overlayBadgeWidthPct ?? 8.2;
+  state.overlayBadgeRightPct = tpl.overlayBadgeRightPct ?? 5.85;
+  state.overlayBadgeTopPct = tpl.overlayBadgeTopPct ?? 5.0;
+  state.quality = 1.0;
   state.phoneProfileId = tpl.phoneProfileId || 'iphone16pro';
   state.color = { ...DEFAULT_COLOR_ADJUSTMENTS, ...(tpl.color || {}) };
   if (tpl.seoDefaults) {
@@ -367,8 +384,15 @@ function applyTemplate(templateId) {
   syncSizeControls();
   syncColorControls();
   syncSeoAndExifControls();
+  const pendingAssets = [];
   if (state.footerSrc && !footerImageCache.has(state.footerSrc)) {
-    loadFooterImage(state.footerSrc).then(() => rebuildPreviewBaseAndDraw());
+    pendingAssets.push(loadFooterImage(state.footerSrc));
+  }
+  if (state.overlayBadgeSrc && !footerImageCache.has(state.overlayBadgeSrc)) {
+    pendingAssets.push(loadFooterImage(state.overlayBadgeSrc));
+  }
+  if (pendingAssets.length > 0) {
+    Promise.all(pendingAssets).then(() => rebuildPreviewBaseAndDraw());
   } else {
     rebuildPreviewBaseAndDraw();
   }
@@ -436,7 +460,7 @@ function drawGradedPreview() {
     width: totalW,
     height: totalH,
   };
-  drawFooterStrip(ctx, totalW, totalH, layout);
+  drawFrameOverlays(ctx, totalW, totalH, layout);
 }
 
 /* ============================================================================
@@ -718,12 +742,15 @@ async function runExport() {
       if (state.footerSrc && !footerImageCache.has(state.footerSrc)) {
         await loadFooterImage(state.footerSrc);
       }
+      if (state.overlayBadgeSrc && !footerImageCache.has(state.overlayBadgeSrc)) {
+        await loadFooterImage(state.overlayBadgeSrc);
+      }
       const layout = buildLayoutObject(photo);
       const { jpegBytes, width, height } = await renderExportJpegBytes(
         photo.img,
         layout,
         state.color,
-        state.quality
+        1.0
       );
 
       const seoCopy = { ...state.seo };
@@ -1066,8 +1093,12 @@ function bindEvents() {
       footerSrc: state.footerSrc,
       footerBg: state.footerBg,
       footerHeightPct: state.footerHeightPct,
+      overlayBadgeSrc: state.overlayBadgeSrc,
+      overlayBadgeWidthPct: state.overlayBadgeWidthPct,
+      overlayBadgeRightPct: state.overlayBadgeRightPct,
+      overlayBadgeTopPct: state.overlayBadgeTopPct,
       phoneProfileId: state.phoneProfileId,
-      quality: state.quality,
+      quality: 1.0,
       color: { ...state.color },
       seoDefaults: {
         keywords: state.seo.keywords,
@@ -1186,11 +1217,32 @@ function bindEvents() {
     state.footerMode = mode;
     if (mode === 'none') {
       state.footerSrc = '';
+      state.overlayBadgeSrc = '';
     } else if (mode === 'liveschoolbd') {
       state.footerSrc = 'assets/liveschoolbd-footer.png';
       state.footerBg = '#000407';
+      state.footerHeightPct = 3.3;
+      state.overlayBadgeSrc = '';
       await loadFooterImage(state.footerSrc);
-    } else if (mode === 'custom' && (!state.footerSrc || state.footerSrc === 'assets/liveschoolbd-footer.png')) {
+    } else if (mode === 'bugmohol') {
+      state.footerSrc = 'assets/bugmohol-footer.png';
+      state.footerBg = '#1C1C1C';
+      state.footerHeightPct = 3.5;
+      state.overlayBadgeSrc = 'assets/bugmohol-badge.png';
+      state.overlayBadgeWidthPct = 8.2;
+      state.overlayBadgeRightPct = 5.85;
+      state.overlayBadgeTopPct = 5.0;
+      await Promise.all([
+        loadFooterImage(state.footerSrc),
+        loadFooterImage(state.overlayBadgeSrc),
+      ]);
+    } else if (
+      mode === 'custom' &&
+      (!state.footerSrc ||
+        state.footerSrc === 'assets/liveschoolbd-footer.png' ||
+        state.footerSrc === 'assets/bugmohol-footer.png')
+    ) {
+      state.overlayBadgeSrc = '';
       el.footerFileInput.click();
       return;
     }
@@ -1215,6 +1267,7 @@ function bindEvents() {
     reader.onload = async () => {
       state.footerMode = 'custom';
       state.footerSrc = String(reader.result || '');
+      state.overlayBadgeSrc = '';
       await loadFooterImage(state.footerSrc);
       syncSizeControls();
       rebuildPreviewBaseAndDraw();
@@ -1252,8 +1305,9 @@ function bindEvents() {
   });
 
   el.qualitySlider.addEventListener('input', () => {
-    state.quality = Number(el.qualitySlider.value) / 100;
-    el.qualityVal.textContent = `${el.qualitySlider.value}%`;
+    state.quality = 1.0;
+    el.qualitySlider.value = '100';
+    el.qualityVal.textContent = '100% (Locked)';
     updateSummaryHud();
   });
 

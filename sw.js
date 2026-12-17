@@ -1,10 +1,12 @@
-const CACHE_NAME = 'cleanframe-v3';
+const CACHE_NAME = 'cleanframe-v4';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './manifest.json',
   './assets/liveschoolbd-footer.png',
+  './assets/bugmohol-footer.png',
+  './assets/bugmohol-badge.png',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',

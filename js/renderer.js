@@ -56,6 +56,41 @@ export function drawFooterStrip(ctx, w, h, layout) {
 }
 
 /**
+ * Draws the optional top-right corner badge overlay (e.g. Bugmohol "B" mark).
+ */
+export function drawCornerBadge(ctx, w, h, layout) {
+  if (!layout || !layout.overlayBadgeImage) return;
+  const bImg = layout.overlayBadgeImage;
+  const bw = bImg.naturalWidth || bImg.width;
+  const bh = bImg.naturalHeight || bImg.height;
+  if (!bw || !bh) return;
+
+  const ref = Math.min(w, h);
+  const widthPct = Math.max(2, Math.min(30, Number(layout.overlayBadgeWidthPct) || 8.2));
+  const rightPct = Math.max(0, Math.min(25, Number(layout.overlayBadgeRightPct) || 5.85));
+  const topPct = Math.max(0, Math.min(25, Number(layout.overlayBadgeTopPct) || 5.0));
+
+  const targetW = Math.max(12, Math.round((ref * widthPct) / 100));
+  const targetH = Math.max(12, Math.round((targetW * bh) / bw));
+  const x = Math.round(w - targetW - (ref * rightPct) / 100);
+  const y = Math.round((ref * topPct) / 100);
+
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bImg, x, y, targetW, targetH);
+  ctx.restore();
+}
+
+/**
+ * Draws all non-color-graded frame branding overlays (footer strip and corner badge).
+ */
+export function drawFrameOverlays(ctx, w, h, layout) {
+  drawFooterStrip(ctx, w, h, layout);
+  drawCornerBadge(ctx, w, h, layout);
+}
+
+/**
  * Generates a fast, cross-browser blurred background by multi-step downscale/upscale
  * (works even on older iOS Safari where ctx.filter is unavailable).
  */
@@ -177,17 +212,17 @@ export function renderBaseFrame(canvas, img, layout, opts = {}) {
   ctx.drawImage(img, drawX, drawY, drawW, drawH);
   ctx.restore();
 
-  if (opts.drawFooter !== false && footerH > 0) {
-    drawFooterStrip(ctx, w, h, layout);
+  if (opts.drawFooter !== false) {
+    drawFrameOverlays(ctx, w, h, layout);
   }
 
   return ctx;
 }
 
 /**
- * Renders full-resolution graded canvas and returns a clean JPEG Uint8Array.
+ * Renders full-resolution graded canvas and returns a clean 100%-quality JPEG Uint8Array.
  */
-export async function renderExportJpegBytes(img, layout, colorAdjustments, quality = 0.98) {
+export async function renderExportJpegBytes(img, layout, colorAdjustments, quality = 1.0) {
   const exportCanvas = document.createElement('canvas');
   const ctx = renderBaseFrame(exportCanvas, img, layout, { drawFooter: false });
   const w = exportCanvas.width;
@@ -201,11 +236,9 @@ export async function renderExportJpegBytes(img, layout, colorAdjustments, quali
     ctx.putImageData(imgData, 0, 0);
   }
 
-  if (footerH > 0) {
-    drawFooterStrip(ctx, w, h, layout);
-  }
+  drawFrameOverlays(ctx, w, h, layout);
 
-  const q = Math.max(0.5, Math.min(1.0, Number(quality) || 0.98));
+  const q = Math.max(0.5, Math.min(1.0, Number(quality) || 1.0));
   const blob = await new Promise((resolve, reject) => {
     exportCanvas.toBlob(
       (b) => (b ? resolve(b) : reject(new Error('Canvas JPEG encoding failed'))),

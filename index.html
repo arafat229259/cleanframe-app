@@ -234,6 +234,7 @@
               <select id="footerModeSelect" class="select-input">
                 <option value="none">None (Full Photo)</option>
                 <option value="liveschoolbd">Live School BD (Official Footer)</option>
+                <option value="bugmohol">bugmohol (Footer + B Badge)</option>
                 <option value="custom">Custom Footer Image...</option>
               </select>
               <input id="footerFileInput" type="file" accept="image/*" class="sr-only" aria-label="Upload custom footer image">
@@ -264,9 +265,9 @@
             <div class="slider-row quality-row">
               <div class="slider-head">
                 <label for="qualitySlider">JPG Export Quality</label>
-                <span id="qualityVal" class="mono val-readout">98%</span>
+                <span id="qualityVal" class="mono val-readout">100% (Locked)</span>
               </div>
-              <input id="qualitySlider" class="range-input" type="range" min="85" max="100" value="98">
+              <input id="qualitySlider" class="range-input" type="range" min="85" max="100" value="100" disabled aria-label="JPG Export Quality locked at 100%">
             </div>
           </div>
 
@@ -373,7 +374,7 @@
     <!-- Bottom Export Bar -->
     <footer class="export-bar">
       <div class="export-meta">
-        <span id="exportSummary" class="mono export-summary">4:5 · 1440×1800 · JPG 98%</span>
+        <span id="exportSummary" class="mono export-summary">4:5 · 1440×1800 · JPG 100%</span>
         <span id="exportSubNote" class="export-sub">Clean Phone EXIF + Universal SEO</span>
       </div>
       <div class="export-buttons">

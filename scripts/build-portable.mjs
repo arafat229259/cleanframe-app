@@ -20,6 +20,10 @@ const svgRaw = read('icons/icon.svg').replace(/\r\n/g, '\n');
 const svgDataUri = `data:image/svg+xml;utf8,${encodeURIComponent(svgRaw)}`;
 const footerPngBase64 = fs.readFileSync(path.join(ROOT, 'assets/liveschoolbd-footer.png')).toString('base64');
 const footerPngDataUri = `data:image/png;base64,${footerPngBase64}`;
+const bugmoholFooterBase64 = fs.readFileSync(path.join(ROOT, 'assets/bugmohol-footer.png')).toString('base64');
+const bugmoholFooterDataUri = `data:image/png;base64,${bugmoholFooterBase64}`;
+const bugmoholBadgeBase64 = fs.readFileSync(path.join(ROOT, 'assets/bugmohol-badge.png')).toString('base64');
+const bugmoholBadgeDataUri = `data:image/png;base64,${bugmoholBadgeBase64}`;
 
 const moduleOrder = [
   'js/seo.js',
@@ -41,6 +45,8 @@ bundledJs += `})();\n`;
 bundledJs = bundledJs
   .replace(/['"]icons\/icon\.svg['"]/g, JSON.stringify(svgDataUri))
   .replace(/['"]assets\/liveschoolbd-footer\.png['"]/g, JSON.stringify(footerPngDataUri))
+  .replace(/['"]assets\/bugmohol-footer\.png['"]/g, JSON.stringify(bugmoholFooterDataUri))
+  .replace(/['"]assets\/bugmohol-badge\.png['"]/g, JSON.stringify(bugmoholBadgeDataUri))
   .replace(/\bregisterOfflineWorker\(\);/g, '/* offline single-file mode */');
 
 const styleHash = crypto.createHash('sha256').update(css, 'utf8').digest('base64');

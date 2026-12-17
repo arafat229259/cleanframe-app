@@ -5,3 +5,4 @@ android/app/src/main/assets/
 android/app/src/main/res/drawable/
 .playwright-mcp/
 .impeccable/
+dist/
