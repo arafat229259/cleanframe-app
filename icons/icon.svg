@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#0F1115"/>
+  <rect x="44" y="44" width="424" height="424" rx="84" fill="#171A21" stroke="#2D3340" stroke-width="6"/>
+  <!-- Outer crop frame -->
+  <path d="M132 184V140C132 135.58 135.58 132 140 132H184" fill="none" stroke="#3B82F6" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M328 132H372C376.42 132 380 135.58 380 140V184" fill="none" stroke="#3B82F6" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M380 328V372C380 376.42 376.42 380 372 380H328" fill="none" stroke="#3B82F6" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M184 380H140C135.58 380 132 376.42 132 372V328" fill="none" stroke="#3B82F6" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Optical lens ring -->
+  <circle cx="256" cy="256" r="78" fill="#0F1115" stroke="#F4F5F7" stroke-width="18"/>
+  <circle cx="256" cy="256" r="34" fill="#10B981"/>
+  <circle cx="242" cy="242" r="10" fill="#F4F5F7" opacity="0.85"/>
+</svg>

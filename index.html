@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0F1115">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Lightweight offline photo studio: wipe AI metadata, apply phone EXIF, add Facebook & Instagram SEO, resize with templates, grade colors, and save crisp JPG.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <title>CleanFrame — Photo Studio &amp; Metadata Sanitizer</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/>
+          <circle cx="12" cy="12" r="3.5"/>
+        </svg>
+        <span class="brand-name">CleanFrame</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnInstall" class="pill-btn hidden" type="button" title="Install app to home screen">
+          <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+          </svg>
+          <span>Install</span>
+        </button>
+
+        <button id="btnAddPhoto" class="pill-btn" type="button">
+          <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span>Open Photo</span>
+        </button>
+
+        <button id="btnMetaStatus" class="status-pill neutral" type="button" title="Inspect input metadata &amp; AI markers">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="metaStatusLabel">No Image</span>
+        </button>
+      </div>
+    </header>
+
+    <input id="fileInput" type="file" accept="image/*" multiple class="sr-only" aria-label="Choose photos from device">
+
+    <main class="workspace">
+      <!-- Live Canvas Stage -->
+      <section class="stage-pane" aria-label="Photo preview stage">
+        <div id="emptyDropzone" class="empty-stage" role="button" tabindex="0" aria-label="Select or drop a photo to process">
+          <div class="empty-graphic" aria-hidden="true">
+            <svg viewBox="0 0 48 48">
+              <rect x="6" y="10" width="36" height="28" rx="4"/>
+              <circle cx="17" cy="20" r="3"/>
+              <path d="m8 34 10-9 7 6 6-5 9 8"/>
+            </svg>
+          </div>
+          <h1 class="empty-title">Drop AI or camera photo</h1>
+          <p class="empty-sub">Wipes ChatGPT, Gemini &amp; C2PA metadata, injects real phone EXIF, grades colors, and exports clean FB/IG JPG offline.</p>
+          <div class="empty-cta-row">
+            <button id="btnPickEmpty" class="primary-btn" type="button">Choose Photo(s)</button>
+            <button id="btnLoadDemo" class="ghost-btn" type="button">Try Sample</button>
+          </div>
+        </div>
+
+        <div id="canvasStage" class="canvas-stage hidden">
+          <div class="stage-hud-top">
+            <span id="hudDimBadge" class="hud-badge mono">1440×1800 · 4:5</span>
+            <div class="hud-right-group">
+              <button id="btnCompare" class="hud-btn" type="button" title="Hold to view original unedited image">Hold Original</button>
+              <button id="btnResetView" class="hud-btn" type="button" title="Center crop and reset zoom">Center</button>
+            </div>
+          </div>
+
+          <div id="previewFrameWrap" class="preview-frame-wrap">
+            <canvas id="previewCanvas" class="preview-canvas"></canvas>
+            <div id="compareBadge" class="compare-badge hidden">ORIGINAL</div>
+          </div>
+
+          <!-- Batch Strip (visible only when 2+ photos are loaded) -->
+          <div id="batchStrip" class="batch-strip hidden" aria-label="Loaded photos queue"></div>
+        </div>
+      </section>
+
+      <!-- Control Deck -->
+      <section class="control-pane" aria-label="Editing and template controls">
+        <nav class="tab-bar" role="tablist" aria-label="Studio tools">
+          <button class="tab-btn active" role="tab" aria-selected="true" data-tab="templates" type="button">
+            <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="8" height="8" rx="1.5"/>
+              <rect x="13" y="3" width="8" height="8" rx="1.5"/>
+              <rect x="3" y="13" width="8" height="8" rx="1.5"/>
+              <rect x="13" y="13" width="8" height="8" rx="1.5"/>
+            </svg>
+            <span>Templates</span>
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="size" type="button">
+            <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 3v12a3 3 0 0 0 3 3h12"/>
+              <path d="M3 6h12a3 3 0 0 1 3 3v12"/>
+            </svg>
+            <span>Size &amp; Frame</span>
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="color" type="button">
+            <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/>
+            </svg>
+            <span>Color</span>
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="seo" type="button">
+            <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3 4 7v5c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V7l-8-4Z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+            <span>EXIF &amp; SEO</span>
+          </button>
+        </nav>
+
+        <div class="tab-panels">
+          <!-- TAB 1: TEMPLATES -->
+          <div id="panel-templates" class="tab-panel active" role="tabpanel">
+            <div class="panel-header-row">
+              <h2 class="panel-title">Saved Templates</h2>
+              <button id="btnToggleNewTpl" class="small-btn" type="button">+ New Template</button>
+            </div>
+
+            <div id="newTemplateBox" class="inline-card hidden">
+              <label class="field-label" for="tplNameInput">Template Name</label>
+              <div class="row-gap">
+                <input id="tplNameInput" class="text-input" type="text" maxlength="40" placeholder="e.g. IG Portrait Warm 4:5">
+                <button id="btnSaveTemplate" class="primary-btn compact" type="button">Save</button>
+              </div>
+              <p class="helper-text">Saves current size, frame style, color tone, phone EXIF, quality, and SEO defaults.</p>
+            </div>
+
+            <div id="templateGrid" class="template-list" aria-label="Template list"></div>
+          </div>
+
+          <!-- TAB 2: SIZE & FRAME -->
+          <div id="panel-size" class="tab-panel" role="tabpanel">
+            <div class="field-group">
+              <span class="field-label">Aspect Ratio</span>
+              <div id="ratioPills" class="pill-grid">
+                <button class="choice-pill active" data-ratio="4:5" type="button">4:5<small>IG Feed</small></button>
+                <button class="choice-pill" data-ratio="9:16" type="button">9:16<small>Reels/Story</small></button>
+                <button class="choice-pill" data-ratio="1:1" type="button">1:1<small>Square</small></button>
+                <button class="choice-pill" data-ratio="16:9" type="button">16:9<small>FB Wide</small></button>
+                <button class="choice-pill" data-ratio="custom" type="button">Custom<small>W × H</small></button>
+              </div>
+            </div>
+
+            <div id="presetSizeGroup" class="field-group">
+              <label class="field-label" for="sizeSelect">Output Resolution</label>
+              <select id="sizeSelect" class="select-input"></select>
+            </div>
+
+            <div id="customSizeGroup" class="field-group hidden">
+              <span class="field-label">Custom Dimensions (px)</span>
+              <div class="custom-dim-row">
+                <input id="customW" class="text-input mono" type="number" min="120" max="4096" value="1080" aria-label="Custom width pixels">
+                <span class="dim-x">×</span>
+                <input id="customH" class="text-input mono" type="number" min="120" max="4096" value="1350" aria-label="Custom height pixels">
+                <button id="btnSwapDims" class="small-btn" type="button" title="Swap width and height">Swap</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">Frame Fit Mode</span>
+              <div id="fitModePills" class="segmented-row">
+                <button class="seg-btn active" data-fit="cover" type="button">Cover Crop</button>
+                <button class="seg-btn" data-fit="blur-frame" type="button">Blur Frame</button>
+                <button class="seg-btn" data-fit="color-frame" type="button">Color Frame</button>
+              </div>
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="zoomSlider">Zoom &amp; Pan (drag preview)</label>
+                <span id="zoomVal" class="mono val-readout">1.00×</span>
+              </div>
+              <input id="zoomSlider" class="range-input" type="range" min="100" max="300" value="100">
+            </div>
+
+            <div id="frameControls" class="frame-controls hidden">
+              <div class="slider-row">
+                <div class="slider-head">
+                  <label for="padSlider">Frame Padding</label>
+                  <span id="padVal" class="mono val-readout">4%</span>
+                </div>
+                <input id="padSlider" class="range-input" type="range" min="0" max="15" value="4">
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-head">
+                  <label for="radiusSlider">Corner Radius</label>
+                  <span id="radiusVal" class="mono val-readout">16px</span>
+                </div>
+                <input id="radiusSlider" class="range-input" type="range" min="0" max="64" value="16">
+              </div>
+
+              <div id="blurControlRow" class="slider-row hidden">
+                <div class="slider-head">
+                  <label for="blurSlider">Backdrop Blur</label>
+                  <span id="blurVal" class="mono val-readout">20px</span>
+                </div>
+                <input id="blurSlider" class="range-input" type="range" min="6" max="34" value="20">
+              </div>
+
+              <div id="colorControlRow" class="field-group hidden">
+                <span class="field-label">Frame Background Color</span>
+                <div class="swatch-row">
+                  <button class="swatch-btn swatch-dark" data-color="#111318" aria-label="Darkroom black"></button>
+                  <button class="swatch-btn swatch-white" data-color="#FFFFFF" aria-label="Pure white"></button>
+                  <button class="swatch-btn swatch-paper" data-color="#F6F4EF" aria-label="Warm paper"></button>
+                  <button class="swatch-btn swatch-slate" data-color="#1E293B" aria-label="Slate navy"></button>
+                  <input id="frameColorPicker" class="color-picker" type="color" value="#111318" aria-label="Custom frame color">
+                </div>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="panel-header-row">
+                <label class="field-label" for="footerModeSelect">Bottom Footer Strip</label>
+                <button id="btnUploadFooter" class="small-btn" type="button">Upload Footer</button>
+              </div>
+              <select id="footerModeSelect" class="select-input">
+                <option value="none">None (Full Photo)</option>
+                <option value="liveschoolbd">Live School BD (Official Footer)</option>
+                <option value="custom">Custom Footer Image...</option>
+              </select>
+              <input id="footerFileInput" type="file" accept="image/*" class="sr-only" aria-label="Upload custom footer image">
+              <div id="footerHeightRow" class="slider-row hidden">
+                <div class="slider-head">
+                  <label for="footerHeightSlider">Footer Bar Height</label>
+                  <span id="footerHeightVal" class="mono val-readout">3.3%</span>
+                </div>
+                <input id="footerHeightSlider" class="range-input" type="range" min="25" max="120" value="33">
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: COLOR & TONE -->
+          <div id="panel-color" class="tab-panel" role="tabpanel">
+            <div class="panel-header-row">
+              <h2 class="panel-title">Tone &amp; Color</h2>
+              <div class="row-gap">
+                <button id="btnAutoTone" class="small-btn" type="button">Auto Natural</button>
+                <button id="btnResetColor" class="small-btn" type="button">Reset</button>
+              </div>
+            </div>
+
+            <div class="slider-list" id="colorSliders">
+              <!-- Populated and bound cleanly by app.js -->
+            </div>
+
+            <div class="slider-row quality-row">
+              <div class="slider-head">
+                <label for="qualitySlider">JPG Export Quality</label>
+                <span id="qualityVal" class="mono val-readout">98%</span>
+              </div>
+              <input id="qualitySlider" class="range-input" type="range" min="85" max="100" value="98">
+            </div>
+          </div>
+
+          <!-- TAB 4: PHONE EXIF & OFFLINE SEO -->
+          <div id="panel-seo" class="tab-panel" role="tabpanel">
+            <div class="inline-card" id="inspectorCard">
+              <div class="panel-header-row">
+                <h2 class="panel-title">Metadata Inspector</h2>
+                <span id="inspectorBadge" class="badge-chip neutral">Waiting for photo</span>
+              </div>
+              <div id="inspectorDetails" class="inspector-details">
+                Load an AI or camera photo to inspect hidden C2PA, PNG prompt chunks, XMP, and EXIF tags.
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="panel-header-row">
+                <label class="field-label" for="phoneProfileSelect">Output Phone Camera EXIF</label>
+                <button id="btnRandomExposure" class="small-btn" type="button">Fresh Shot</button>
+              </div>
+              <select id="phoneProfileSelect" class="select-input">
+                <option value="iphone16pro">Apple iPhone 16 Pro (24mm f/1.78)</option>
+                <option value="iphone15">Apple iPhone 15 (26mm f/1.6)</option>
+                <option value="s24ultra">Samsung Galaxy S24 Ultra (23mm f/1.7)</option>
+                <option value="pixel9pro">Google Pixel 9 Pro (25mm f/1.68)</option>
+                <option value="xiaomi14">Xiaomi 14 Leica (23mm f/1.6)</option>
+                <option value="custom">Custom Phone Profile...</option>
+              </select>
+            </div>
+
+            <div id="customPhoneBox" class="inline-card hidden">
+              <div class="two-col">
+                <div>
+                  <label class="field-label" for="customMake">Brand (Make)</label>
+                  <input id="customMake" class="text-input" type="text" value="Apple" maxlength="32">
+                </div>
+                <div>
+                  <label class="field-label" for="customModel">Phone Model</label>
+                  <input id="customModel" class="text-input" type="text" value="iPhone 16" maxlength="48">
+                </div>
+              </div>
+              <div class="two-col">
+                <div>
+                  <label class="field-label" for="customSoftware">OS / Camera Ver</label>
+                  <input id="customSoftware" class="text-input" type="text" value="18.2" maxlength="40">
+                </div>
+                <div>
+                  <label class="field-label" for="customIso">ISO</label>
+                  <input id="customIso" class="text-input mono" type="number" min="25" max="6400" value="64">
+                </div>
+              </div>
+            </div>
+
+            <div class="exif-preview-line mono" id="exifPreviewLine">
+              Apple iPhone 16 Pro · 24mm · f/1.78 · 1/120s · ISO 64 · GPS Stripped
+            </div>
+
+            <div class="field-group">
+              <div class="panel-header-row">
+                <span class="field-label">Offline SEO (Facebook &amp; Instagram)</span>
+                <button id="btnAutoSeo" class="small-btn" type="button">Auto-Fill SEO</button>
+              </div>
+
+              <label class="field-label" for="seoTitle">Photo Title / Topic</label>
+              <input id="seoTitle" class="text-input" type="text" maxlength="90" placeholder="e.g. Morning Coffee Table Natural Light">
+
+              <label class="field-label" for="seoAlt">Alt Text &amp; Description (Embedded in XMP/IPTC)</label>
+              <textarea id="seoAlt" class="text-input textarea" rows="2" maxlength="320" placeholder="Natural description for FB/IG accessibility &amp; search..."></textarea>
+
+              <label class="field-label" for="seoKeywords">Keywords / Tags (comma separated)</label>
+              <input id="seoKeywords" class="text-input" type="text" maxlength="200" placeholder="lifestyle, portrait, coffee, natural light">
+
+              <div class="two-col">
+                <div>
+                  <label class="field-label" for="seoCreator">Page / Creator Name</label>
+                  <input id="seoCreator" class="text-input" type="text" maxlength="48" placeholder="Your Page Name">
+                </div>
+                <div>
+                  <label class="field-label" for="seoPlatform">Target Platform</label>
+                  <select id="seoPlatform" class="select-input">
+                    <option value="both">Facebook &amp; Instagram</option>
+                    <option value="instagram">Instagram</option>
+                    <option value="facebook">Facebook</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="seo-output-box">
+                <div class="seo-file-row">
+                  <span class="field-label">Output File:</span>
+                  <code id="seoFilenamePreview" class="mono seo-filename">photo-capture.jpg</code>
+                </div>
+                <div class="seo-copy-actions">
+                  <button id="btnCopyAlt" class="small-btn" type="button">Copy Alt Text</button>
+                  <button id="btnCopyTags" class="small-btn" type="button">Copy #Hashtags</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Export Bar -->
+    <footer class="export-bar">
+      <div class="export-meta">
+        <span id="exportSummary" class="mono export-summary">4:5 · 1440×1800 · JPG 98%</span>
+        <span id="exportSubNote" class="export-sub">Clean Phone EXIF + Universal SEO</span>
+      </div>
+      <div class="export-buttons">
+        <button id="btnExport" class="primary-btn" type="button" disabled>Export Clean JPG</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Export Complete Sheet -->
+  <dialog id="exportDialog" class="sheet-dialog" aria-labelledby="exportDialogTitle">
+    <div class="sheet-card">
+      <div class="sheet-header">
+        <h2 id="exportDialogTitle" class="panel-title">Clean JPG Ready</h2>
+        <button id="btnCloseDialog" class="icon-close-btn" type="button" aria-label="Close">
+          <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18"/>
+          </svg>
+        </button>
+      </div>
+      <div id="exportVerifyBox" class="verify-box"></div>
+      <div class="sheet-preview-row">
+        <img id="exportThumb" class="export-thumb" src="icons/icon.svg" alt="Exported clean JPG preview">
+        <div class="export-file-info">
+          <div id="exportOutName" class="mono export-out-name"></div>
+          <div id="exportOutStats" class="mono export-out-stats"></div>
+        </div>
+      </div>
+      <div class="sheet-actions">
+        <button id="btnDownloadOut" class="primary-btn" type="button">Save JPG to Phone</button>
+        <button id="btnShareOut" class="ghost-btn hidden" type="button">Share / Save to Photos</button>
+      </div>
+      <div id="batchDownloadList" class="batch-download-list hidden"></div>
+    </div>
+  </dialog>
+
+  <!-- Toast Notice -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
